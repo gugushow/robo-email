@@ -1,7 +1,13 @@
-# NUNCA suba a lista aberta — só a versão cifrada (dados/contatos.csv.enc)
-contatos.csv
+# PROTEÇÃO DA LISTA — nenhuma planilha aberta sobe para o GitHub, só a versão cifrada
+*.csv
+!exemplo_contatos.csv
 *.xlsx
 *.xls
+*.xlsm
+*.ods
+*.txt
+!dados/*.txt
+!mensagem.txt
+!requirements.txt
 chave.txt
 __pycache__/
-planilha_fake.*

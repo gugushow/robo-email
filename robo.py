@@ -16,6 +16,7 @@ import argparse
 import csv
 import email.utils
 import hashlib
+import hmac
 import imaplib
 import io
 import json
@@ -99,7 +100,14 @@ def normalizar(txt):
 
 
 def hash_email(e):
-    return hashlib.sha256(e.strip().lower().encode()).hexdigest()[:24]
+    """Identificador do e-mail que NÃO pode ser revertido nem testado sem a chave secreta.
+    Usa HMAC-SHA256 com a CHAVE_LISTA: mesmo quem tiver um e-mail em mãos não consegue
+    descobrir se ele está em enviados.txt / descadastrados.txt sem conhecer a chave."""
+    chave = (os.environ.get("CHAVE_LISTA") or os.environ.get("ROBO_SAL") or "").strip()
+    dado = e.strip().lower().encode()
+    if chave:
+        return hmac.new(chave.encode(), dado, hashlib.sha256).hexdigest()[:32]
+    return hashlib.sha256(dado).hexdigest()[:24]  # uso local sem chave
 
 
 def mascarar(e):
