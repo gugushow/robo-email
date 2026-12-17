@@ -1,13 +1,13 @@
 {saudacao}, tudo bem?
 
-Sou [SEU NOME], da [NOME DA EMPRESA]. Trabalhamos com tacógrafos digitais com Wi-Fi para transportadoras de {cidade}/{uf} e região.
+Sou [SEU NOME], da [NOME DA EMPRESA]. Trabalhamos com tacógrafos digitais com Wi-Fi, homologados pelo Inmetro, para transportadoras de {cidade}/{uf} e região.
 
-O equipamento registra toda a jornada do motorista (tempo ao volante, paradas e descansos) e os dados são transferidos pelo Wi-Fi, sem depender de alguém ir até cada caminhão para baixar as informações.
+O equipamento registra toda a jornada do motorista (tempo ao volante, paradas e descansos) e os dados são transferidos pelo Wi-Fi, sem depender de alguém ir até cada caminhão para baixar as informações. Tudo fica disponível em relatórios prontos e no aplicativo, no celular ou no computador.
 
 Para a {empresa}, isso significa:
-- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma confiável, o que dá segurança em fiscalizações e em ações trabalhistas;
+- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma confiável, em equipamento homologado, o que dá segurança em fiscalizações e em ações trabalhistas;
 - menos tempo da equipe coletando e conferindo dados de cada veículo;
-- visão clara de quem está excedendo tempo de direção ou deixando de cumprir os descansos.
+- visão clara, pelo aplicativo e pelos relatórios, de quem está excedendo tempo de direção ou deixando de cumprir os descansos.
 
 Posso mostrar como funciona em 15 minutos, por vídeo ou na sua empresa? Se esse assunto não for com você, me indica quem cuida da frota?
 
