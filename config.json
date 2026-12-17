@@ -1,6 +1,6 @@
 {
-  "assunto": "Parceria em transporte para {empresa}",
-  "remetente_nome": "Seu Nome | Sua Empresa",
+  "assunto": "Controle de jornada dos motoristas da {empresa}",
+  "remetente_nome": "[SEU NOME] | [NOME DA EMPRESA]",
   "responder_para": "",
 
   "intervalo_segundos": 120,

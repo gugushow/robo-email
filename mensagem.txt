@@ -1,13 +1,18 @@
 {saudacao}, tudo bem?
 
-Meu nome é [SEU NOME], da [SUA EMPRESA]. Estamos entrando em contato com transportadoras de {cidade}/{uf} porque [EXPLIQUE EM 1 OU 2 FRASES O QUE VOCÊ OFERECE E POR QUE INTERESSA À {empresa}].
+Sou [SEU NOME], da [NOME DA EMPRESA]. Trabalhamos com tacógrafos digitais com Wi-Fi para transportadoras de {cidade}/{uf} e região.
 
-[UM BENEFÍCIO CONCRETO — ex.: prazo, preço, rota, certificação.]
+O equipamento registra toda a jornada do motorista (tempo ao volante, paradas e descansos) e os dados são transferidos pelo Wi-Fi, sem depender de alguém ir até cada caminhão para baixar as informações.
 
-Faz sentido conversarmos 10 minutos esta semana? Se preferir, me diga o melhor contato na {empresa} para esse assunto.
+Para a {empresa}, isso significa:
+- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma confiável, o que dá segurança em fiscalizações e em ações trabalhistas;
+- menos tempo da equipe coletando e conferindo dados de cada veículo;
+- visão clara de quem está excedendo tempo de direção ou deixando de cumprir os descansos.
+
+Posso mostrar como funciona em 15 minutos, por vídeo ou na sua empresa? Se esse assunto não for com você, me indica quem cuida da frota?
 
 Atenciosamente,
 [SEU NOME]
-[CARGO] — [SUA EMPRESA]
+[NOME DA EMPRESA]
 [TELEFONE / WHATSAPP]
 [SITE]

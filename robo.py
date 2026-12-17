@@ -457,6 +457,13 @@ def main():
     if not usuario or not senha:
         sys.exit("ERRO: defina EMAIL_USUARIO e EMAIL_SENHA_APP (segredos do GitHub ou variáveis de ambiente).")
 
+    # trava de segurança: não envia enquanto o texto tiver marcadores como [SEU NOME]
+    with open(ARQ_MENSAGEM, encoding="utf-8") as f:
+        textos = f.read() + cfg["assunto"] + cfg["remetente_nome"]
+    pendencias = sorted(set(re.findall(r"\[[A-ZÁÉÍÓÚÂÊÔÃÕÇ /]{3,}\]", textos)))
+    if pendencias:
+        sys.exit("ERRO: preencha antes de enviar, em mensagem.txt / config.json: " + ", ".join(pendencias))
+
     tempo_max = float(os.environ.get("ROBO_MINUTOS_MAX", cfg["minutos_max_por_execucao"])) * 60
     inicio_exec = time.monotonic()
     ultimo_imap = 0.0
