@@ -9,6 +9,8 @@ Para a {empresa}, isso significa:
 - menos tempo da equipe coletando e conferindo dados de cada veículo;
 - visão clara, pelo aplicativo e pelos relatórios, de quem está excedendo tempo de direção ou deixando de cumprir os descansos.
 
+Gravamos um vídeo curto mostrando o equipamento e o aplicativo na prática: {link_video}
+
 Posso mostrar como funciona em 15 minutos, por vídeo ou na sua empresa? Se esse assunto não for com você, me indica quem cuida da frota?
 
 Atenciosamente,

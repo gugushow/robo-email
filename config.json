@@ -2,6 +2,7 @@
   "assunto": "Controle de jornada dos motoristas da {empresa}",
   "remetente_nome": "Teste | Empresa Teste",
   "responder_para": "",
+  "link_video": "[LINK DO VIDEO]",
   "intervalo_segundos": 120,
   "limite_diario": 400,
   "aquecimento_por_semana": [

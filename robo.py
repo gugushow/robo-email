@@ -613,8 +613,8 @@ RODAPE = ("\n\n--\nSe não quiser receber novos contatos, responda este e-mail c
           "no assunto e seu endereço será removido da lista.")
 
 
-def campos_do_contato(c):
-    return Padrao(empresa=c["empresa"] or "sua empresa", cidade=c["cidade"], uf=c["uf"],
+def campos_do_contato(c, cfg=None):
+    return Padrao(link_video=(cfg or {}).get("link_video", ""), empresa=c["empresa"] or "sua empresa", cidade=c["cidade"], uf=c["uf"],
                   contato=c["contato"] or "", saudacao=f"Olá, {c['contato']}" if c["contato"] else "Olá",
                   saudacao_equipe=(f"Olá, {c['contato']}" if c["contato"]
                                    else f"Olá, equipe de gestão da {c['empresa']}" if c["empresa"]
@@ -625,7 +625,7 @@ def montar_mensagem(c, cfg, usuario, followup=False, msgid_original=None):
     arq = ARQ_MENSAGEM_FOLLOWUP if followup else ARQ_MENSAGEM
     with open(arq, encoding="utf-8") as f:
         corpo = f.read()
-    campos = campos_do_contato(c)
+    campos = campos_do_contato(c, cfg)
     assunto = cfg["assunto"].format_map(campos)
     msg = EmailMessage()
     msg["From"] = email.utils.formataddr((cfg["remetente_nome"], usuario))
@@ -816,7 +816,7 @@ def main():
         return
 
     # trava de segurança: não envia enquanto o texto tiver marcadores como [SEU NOME]
-    textos = cfg["assunto"] + cfg["remetente_nome"]
+    textos = cfg["assunto"] + cfg["remetente_nome"] + cfg.get("link_video", "")
     for arq in [ARQ_MENSAGEM] + ([ARQ_MENSAGEM_FOLLOWUP] if cfg.get("followup", {}).get("ativo") else []):
         with open(arq, encoding="utf-8") as f:
             textos += f.read()

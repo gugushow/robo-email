@@ -4,6 +4,8 @@ Retomando meu contato da semana passada: gostaríamos de apresentar à {empresa}
 
 Ela registra a jornada de cada motorista (períodos ao volante, paradas e descansos) e envia os dados automaticamente para relatórios e para o aplicativo. Assim, a gestão da frota tem o histórico sempre à mão, sem precisar ir até o caminhão, e o controle de jornada exigido pela Lei 13.103/2015 fica registrado de forma confiável.
 
+Para ter uma ideia rápida, este vídeo curto mostra o sistema funcionando: {link_video}
+
 Podemos agendar uma apresentação técnica de 15 minutos com sua equipe, por vídeo ou presencialmente? Se for mais prático, basta me indicar o melhor dia e horário.
 
 Atenciosamente,
