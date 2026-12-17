@@ -2,22 +2,64 @@
   "assunto": "Controle de jornada dos motoristas da {empresa}",
   "remetente_nome": "[SEU NOME] | [NOME DA EMPRESA]",
   "responder_para": "",
-
   "intervalo_segundos": 120,
   "limite_diario": 400,
-  "aquecimento_por_semana": [50, 100, 200, 330],
+  "aquecimento_por_semana": [
+    50,
+    100,
+    200,
+    330
+  ],
   "minutos_max_por_execucao": 345,
   "salvar_a_cada": 5,
-
-  "hora_inicio": "07:00",
+  "hora_inicio": "08:00",
   "hora_fim": "18:00",
-  "dias_da_semana": [0, 1, 2, 3, 4],
-  "feriados": ["2026-12-25", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26", "2027-04-21", "2027-05-01", "2027-05-27", "2027-09-07", "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25"],
-
-  "ordem_regioes": ["Sudeste", "Sul", "Centro-Oeste", "Nordeste", "Norte"],
+  "dias_da_semana": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "feriados": [
+    "2026-12-25",
+    "2027-01-01",
+    "2027-02-08",
+    "2027-02-09",
+    "2027-03-26",
+    "2027-04-21",
+    "2027-05-01",
+    "2027-05-27",
+    "2027-09-07",
+    "2027-10-12",
+    "2027-11-02",
+    "2027-11-15",
+    "2027-11-20",
+    "2027-12-25"
+  ],
+  "ordem_regioes": [
+    "Sudeste",
+    "Sul",
+    "Centro-Oeste",
+    "Nordeste",
+    "Norte"
+  ],
   "modo_regioes": "sequencial",
-  "intercalar": {"capitais": 1, "interior": 1},
-
+  "intercalar": {
+    "capitais": 1,
+    "interior": 1
+  },
+  "followup": {
+    "ativo": true,
+    "dias_uteis": 5
+  },
+  "resumo": {
+    "ativo": true,
+    "hora": "17:00",
+    "para": ""
+  },
+  "pausa_taxa_retorno": 0.05,
+  "pausa_minimo_envios": 20,
   "smtp_servidor": "smtp.gmail.com",
   "smtp_porta": 465,
   "imap_servidor": "imap.gmail.com",

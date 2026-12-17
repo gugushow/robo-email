@@ -1,2 +1,3 @@
 cryptography>=42
 tzdata
+dnspython>=2.4

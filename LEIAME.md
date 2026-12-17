@@ -2,10 +2,19 @@
 
 Envia **um e-mail por vez, a cada 2 minutos**, pelo Gmail gratuito, rodando no GitHub Actions.
 
+**Recursos:**
+- **Follow-up automático:** quem não responder em 5 dias úteis recebe um 2º e-mail curto (`mensagem_followup.txt`), na mesma conversa. Quem respondeu, pediu para sair ou teve o e-mail devolvido **não** recebe o 2º e-mail. Respostas automáticas ("estou de férias") não contam como resposta.
+- **Resumo diário no seu e-mail** (por volta das 19h40): quantos e-mails saíram, **quem respondeu (empresa, cidade e e-mail, para você ligar)**, quem pediu para sair e os totais da campanha.
+- **Proteção da conta:**
+  - antes de enviar, confere se o domínio de cada e-mail existe. Os inexistentes saem da fila sem envio;
+  - lê os avisos de "e-mail não entregue" e tira esses endereços da lista;
+  - **pausa sozinho** se mais de 5% dos e-mails voltarem. Para retomar depois de revisar a lista: Run workflow → desmarque "Só simular" → marque **"Retomar após pausa"**;
+  - aquecimento: 50 e-mails/dia na 1ª semana, 100 na 2ª, 200 na 3ª e 330 depois.
+
 **Como ele escolhe a ordem:**
 1. **Região**: Sudeste → Sul → Centro-Oeste → Nordeste → Norte (dá para mudar em `config.json`).
 2. **Dentro da região, intercala**: capital, interior, capital, interior... Os dois grupos vão da cidade mais populosa para a menos populosa (população estimada do IBGE, baixada automaticamente).
-3. **Fuso de cada estado**: só envia para um estado quando lá forem entre **07:00 e 18:00**, de segunda a sexta, fora dos feriados nacionais. Estados com UTC-4 (MT, MS, AM, RO, RR) começam 1 h depois de Brasília. O Acre (UTC-5) começa 2 h depois.
+3. **Fuso de cada estado**: só envia para um estado quando lá forem entre **08:00 e 18:00**, de segunda a sexta, fora dos feriados nacionais. Estados com UTC-4 (MT, MS, AM, RO, RR) começam às 09:00 de Brasília. O Acre (UTC-5) começa às 10:00.
 4. Quando a região da vez está fora do horário, o robô usa a próxima região que já esteja aberta, para não ficar parado.
 
 Cada endereço recebe **só um e-mail**. Quem responder com **SAIR** no assunto (ou clicar em "Cancelar inscrição" no Gmail) entra na lista de bloqueio automaticamente.
@@ -60,7 +69,7 @@ No repositório: **Settings → Secrets and variables → Actions → New reposi
 Para fazer um teste real, coloque na planilha uma linha com o **seu próprio e-mail** (uma cidade grande de SP, para ele sair primeiro) e rode com "Só simular" desmarcado. Assim que o primeiro e-mail chegar, pare em **Cancel workflow**.
 
 ### 7. Pronto
-A partir daí, ele roda sozinho de segunda a sexta: às 07:00, 12:50 e 18:40 (Brasília). Cada execução dura até 5h45. O progresso é salvo no próprio repositório (`dados/enviados.txt`), então nada é enviado duas vezes.
+A partir daí, ele roda sozinho de segunda a sexta: às 08:00, 13:50 e 19:40 (Brasília). Cada execução dura até 5h45. O progresso é salvo no próprio repositório (`dados/enviados.txt`), então nada é enviado duas vezes.
 
 ---
 
@@ -71,6 +80,10 @@ A partir daí, ele roda sozinho de segunda a sexta: às 07:00, 12:50 e 18:40 (Br
 | `remetente_nome` | Nome que aparece como remetente |
 | `intervalo_segundos` | 120 = 2 minutos |
 | `limite_diario` | Máximo em 24 h. O Gmail gratuito aceita cerca de 500, então 400 deixa folga |
+| `aquecimento_por_semana` | Limite diário semana a semana, contado do 1º envio: `[50, 100, 200, 330]` |
+| `followup` | `"ativo"`: liga ou desliga. `"dias_uteis"`: espera antes do 2º e-mail (padrão 5) |
+| `resumo` | `"hora"`: a partir de quando o resumo pode sair. `"para"`: outro e-mail para receber (vazio = o próprio remetente) |
+| `pausa_taxa_retorno` | Pausa se a taxa de e-mails devolvidos passar disso (0.05 = 5%) |
 | `hora_inicio` / `hora_fim` | Janela no horário **local** de cada estado |
 | `dias_da_semana` | 0 = segunda … 6 = domingo |
 | `feriados` | Datas sem envio (já tem os nacionais de 2026 e 2027) |
@@ -78,7 +91,7 @@ A partir daí, ele roda sozinho de segunda a sexta: às 07:00, 12:50 e 18:40 (Br
 | `modo_regioes` | `"sequencial"` termina uma região antes da próxima. `"rodizio"` alterna as regiões a cada e-mail |
 | `intercalar` | Proporção capital × interior. Ex.: `{"capitais": 1, "interior": 2}` |
 
-O texto do e-mail fica em `mensagem.txt` e aceita `{saudacao}`, `{empresa}`, `{cidade}`, `{uf}` e `{contato}`. O rodapé de descadastro é adicionado automaticamente.
+O texto do 1º e-mail fica em `mensagem.txt` e o do follow-up em `mensagem_followup.txt`. Os dois aceitam `{saudacao}`, `{empresa}`, `{cidade}`, `{uf}` e `{contato}`. O rodapé de descadastro é adicionado automaticamente.
 
 **Para trocar a lista:** rode `cifrar.py` de novo e suba o novo `contatos.csv.enc`. Quem já recebeu continua marcado e não recebe de novo.
 

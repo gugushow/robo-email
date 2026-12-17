@@ -7,13 +7,17 @@ Ordem de envio:
   2. Dentro da região, intercala CAPITAL e INTERIOR (capital, interior, capital, interior...),
      cada grupo ordenado da cidade mais populosa para a menos populosa.
   3. Só envia para um estado quando, NO FUSO DAQUELE ESTADO, estiver dentro do horário
-     configurado (padrão 07:00 às 18:00, segunda a sexta).
+     configurado (padrão 08:00 às 18:00, segunda a sexta).
 
-Cada contato recebe no máximo UM e-mail. O progresso fica salvo em dados/enviados.txt
-(apenas um "hash" do e-mail, para a lista não ficar exposta).
+Cada contato recebe o 1º e-mail e, se não responder em N dias úteis, UM follow-up.
+Proteções da conta: checa se o domínio de cada e-mail existe antes de enviar, lê os avisos
+de "não entregue" e pausa sozinho se a taxa de retorno passar do limite.
+Todo dia útil, no fim da tarde, manda um resumo para o seu e-mail.
+Os registros em dados/ guardam só códigos (HMAC) dos e-mails, nunca os endereços.
 """
 import argparse
 import csv
+import email.header
 import email.utils
 import hashlib
 import hmac
@@ -37,6 +41,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DADOS = os.path.join(BASE, "dados")
 ARQ_CONFIG = os.path.join(BASE, "config.json")
 ARQ_MENSAGEM = os.path.join(BASE, "mensagem.txt")
+ARQ_MENSAGEM_FOLLOWUP = os.path.join(BASE, "mensagem_followup.txt")
 ARQ_LISTA_CIFRADA = os.path.join(DADOS, "contatos.csv.enc")
 ARQ_LISTA_ABERTA = os.path.join(BASE, "contatos.csv")  # só para uso local, nunca suba ao GitHub
 ARQ_ENVIADOS = os.path.join(DADOS, "enviados.txt")
@@ -44,6 +49,10 @@ ARQ_DESCADASTRO = os.path.join(DADOS, "descadastrados.txt")
 ARQ_FALHAS = os.path.join(DADOS, "falhas.txt")
 ARQ_ESTADO = os.path.join(DADOS, "estado.json")
 ARQ_POPULACAO = os.path.join(DADOS, "populacao.json")
+ARQ_FOLLOWUPS = os.path.join(DADOS, "followups.txt")
+ARQ_RESPONDIDOS = os.path.join(DADOS, "respondidos.txt")
+ARQ_DOMINIOS = os.path.join(DADOS, "dominios.json")
+TZ_BR = ZoneInfo("America/Sao_Paulo")
 
 # ---------------------------------------------------------------- geografia do Brasil
 REGIAO_POR_UF = {
@@ -329,30 +338,303 @@ def limite_do_dia(cfg, contatos, enviados, agora_utc):
     return min(limite, int(etapas[min(semanas, len(etapas) - 1)]))
 
 
+# ---------------------------------------------------------------- registros (dados/*.txt)
+class Registros:
+    """Tudo que o robô precisa lembrar entre execuções. Cada linha: código;data_utc;extra."""
+
+    def __init__(self):
+        self.enviados, self.msgid_para_hash = {}, {}
+        for h, campos in self._ler(ARQ_ENVIADOS):
+            self.enviados[h] = campos[0] if campos else ""
+            if len(campos) > 1 and campos[1]:
+                self.msgid_para_hash[campos[1]] = h
+        self.msgid_original = {h: m for m, h in self.msgid_para_hash.items()}
+        self.followups = {}
+        for h, campos in self._ler(ARQ_FOLLOWUPS):
+            self.followups[h] = campos[0] if campos else ""
+            if len(campos) > 1 and campos[1]:
+                self.msgid_para_hash[campos[1]] = h
+        self.respondidos = {h: (c[0] if c else "") for h, c in self._ler(ARQ_RESPONDIDOS)}
+        self.descadastrados = {h: (c[0] if c else "") for h, c in self._ler(ARQ_DESCADASTRO)}
+        self.falhas = {h: (c[0] if c else "", c[1] if len(c) > 1 else "") for h, c in self._ler(ARQ_FALHAS)}
+
+    @staticmethod
+    def _ler(caminho):
+        if not os.path.exists(caminho):
+            return []
+        with open(caminho, encoding="utf-8") as f:
+            return [(p[0], p[1:]) for p in (l.strip().split(";") for l in f) if p and p[0]]
+
+    @staticmethod
+    def agora():
+        return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    def add_enviado(self, h, msgid):
+        ts = self.agora()
+        self.enviados[h] = ts
+        self.msgid_para_hash[msgid] = h
+        self.msgid_original[h] = msgid
+        anexar(ARQ_ENVIADOS, f"{h};{ts};{msgid}")
+
+    def add_followup(self, h, msgid):
+        ts = self.agora()
+        self.followups[h] = ts
+        self.msgid_para_hash[msgid] = h
+        anexar(ARQ_FOLLOWUPS, f"{h};{ts};{msgid}")
+
+    def add_respondido(self, h):
+        if h not in self.respondidos:
+            self.respondidos[h] = self.agora()
+            anexar(ARQ_RESPONDIDOS, f"{h};{self.respondidos[h]}")
+            return True
+        return False
+
+    def add_descadastro(self, h):
+        if h not in self.descadastrados:
+            self.descadastrados[h] = self.agora()
+            anexar(ARQ_DESCADASTRO, f"{h};{self.descadastrados[h]}")
+            return True
+        return False
+
+    def add_falha(self, h, motivo):
+        if h not in self.falhas:
+            ts = self.agora()
+            self.falhas[h] = (ts, motivo)
+            anexar(ARQ_FALHAS, f"{h};{ts};{motivo}")
+            return True
+        return False
+
+    def bloqueado(self, h):
+        return h in self.descadastrados or h in self.falhas
+
+
+def data_br(ts_iso):
+    return datetime.fromisoformat(ts_iso).astimezone(TZ_BR).date()
+
+
+# ---------------------------------------------------------------- proteção 1: domínio existe?
+def verificar_dominios(contatos, reg):
+    """Antes de enviar, confere se o domínio de cada e-mail recebe e-mails (registro MX).
+    Domínio inexistente = e-mail que voltaria = ponto negativo para a conta. Marca como falha sem enviar."""
+    try:
+        import dns.exception
+        import dns.resolver
+    except ImportError:
+        log("AVISO: dnspython não instalado; verificação de domínios pulada.")
+        return
+    cache = carregar_json(ARQ_DOMINIOS, {})
+    pend = [c for c in contatos if c["hash"] not in reg.enviados and not reg.bloqueado(c["hash"])]
+    dominios = {c["email"].split("@")[1] for c in pend}
+    resolvedor = dns.resolver.Resolver()
+    resolvedor.lifetime = 6
+    # teste de sanidade: se nem gmail.com/outlook.com resolvem, o DNS do servidor está com problema
+    # e NÃO podemos marcar ninguém como inválido.
+    try:
+        for conhecido in ("gmail.com", "outlook.com"):
+            resolvedor.resolve(conhecido, "MX")
+    except Exception:
+        log("AVISO: DNS do servidor não está respondendo direito; verificação de domínios pulada desta vez.")
+        return
+    checados = 0
+    for d in sorted(dominios):
+        k = hash_email(d)
+        if k in cache:
+            continue
+        status = None
+        try:
+            resolvedor.resolve(d, "MX")
+            status = "ok"
+        except dns.resolver.NXDOMAIN:
+            status = "invalido"
+        except dns.resolver.NoAnswer:
+            try:
+                resolvedor.resolve(d, "A")
+                status = "ok"
+            except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+                status = "invalido"
+            except dns.exception.DNSException:
+                status = None
+        except dns.exception.DNSException:
+            status = None  # erro temporário: tenta de novo na próxima execução
+        if status:
+            cache[k] = status
+            checados += 1
+    salvar_json(ARQ_DOMINIOS, cache)
+    marcados = sum(1 for c in pend if cache.get(hash_email(c["email"].split("@")[1])) == "invalido"
+                   and reg.add_falha(c["hash"], "dominio"))
+    if checados or marcados:
+        log(f"Domínios verificados: {checados} novos. {marcados} contato(s) com domínio inexistente retirados da fila.")
+
+
+# ---------------------------------------------------------------- proteção 2: retornos / respostas / SAIR
+RE_RETORNO = re.compile(r"delivery status notification|undeliver|nao entregue|não entregue|failure notice|"
+                        r"returned mail|delivery failure|mail delivery|nao foi possivel entregar|"
+                        r"não foi possível entregar|address not found|endereco nao encontrado", re.I)
+RE_AUTO = re.compile(r"resposta autom|automatic reply|auto.?reply|autoreply|out of office|fora do escritorio|"
+                     r"fora do escritório|ausente|ausencia|ausência|ferias|férias|recebemos sua mensagem|"
+                     r"recebemos seu e-?mail|mensagem recebida", re.I)
+RE_SAIR = re.compile(r"(^|\W)sair(\W|$)|descadastr|unsubscribe|remover|remova|retirar da lista|"
+                     r"nao enviar|não enviar|nao quero receber|não quero receber", re.I)
+RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def _decodificar_cabecalho(v):
+    try:
+        return str(email.header.make_header(email.header.decode_header(v or "")))
+    except Exception:
+        return v or ""
+
+
+def processar_caixa(usuario, senha, cfg, estado, reg, por_hash):
+    """Lê só as mensagens NOVAS da caixa de entrada (desde a última leitura) e classifica:
+    aviso de não-entrega -> falha 'retorno'; pedido de SAIR -> descadastro;
+    resposta automática -> ignora; resposta de verdade -> 'respondido' (não recebe follow-up)."""
+    cont = {"retornos": 0, "descadastros": 0, "respostas": 0}
+    try:
+        with imaplib.IMAP4_SSL(cfg["imap_servidor"], timeout=60) as m:
+            m.login(usuario, senha)
+            typ, _ = m.select("INBOX", readonly=True)
+            validade = (m.untagged_responses.get("UIDVALIDITY") or [b"0"])[0]
+            validade = validade.decode() if isinstance(validade, bytes) else str(validade)
+            if estado.get("imap_uidvalidity") != validade:
+                estado["imap_uidvalidity"], estado["imap_ultimo_uid"] = validade, 0
+            if not estado.get("imap_desde"):  # nunca varre o histórico antigo da caixa
+                estado["imap_desde"] = (datetime.now(timezone.utc) - timedelta(days=2)).strftime("%d-%b-%Y")
+            typ, data = m.uid("search", None, f'(SINCE {estado["imap_desde"]})')
+            uids = [int(u) for u in (data[0].split() if typ == "OK" and data and data[0] else [])]
+            novos = [u for u in uids if u > int(estado.get("imap_ultimo_uid", 0))]
+            campos = "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT IN-REPLY-TO REFERENCES AUTO-SUBMITTED " \
+                     "X-AUTOREPLY X-AUTORESPOND X-FAILED-RECIPIENTS PRECEDENCE)])"
+            for i in range(0, len(novos), 200):
+                lote = novos[i:i + 200]
+                typ, data = m.uid("fetch", ",".join(map(str, lote)), campos)
+                for item in data or []:
+                    if not isinstance(item, tuple):
+                        continue
+                    mu = re.search(rb"UID (\d+)", item[0])
+                    if not mu:
+                        continue
+                    uid = int(mu.group(1))
+                    cab = email.message_from_bytes(item[1])
+                    _classificar(m, uid, cab, usuario, reg, por_hash, cont)
+                    estado["imap_ultimo_uid"] = max(int(estado.get("imap_ultimo_uid", 0)), uid)
+    except Exception as ex:
+        log(f"AVISO: não foi possível ler a caixa de entrada ({type(ex).__name__}: {ex}).")
+    if any(cont.values()):
+        log(f"Caixa de entrada: {cont['respostas']} resposta(s), {cont['descadastros']} descadastro(s), "
+            f"{cont['retornos']} retorno(s) de não-entrega.")
+    return cont
+
+
+def _corpo(m, uid, limite=20000):
+    typ, data = m.uid("fetch", str(uid), f"(BODY.PEEK[TEXT]<0.{limite}>)")
+    for item in data or []:
+        if isinstance(item, tuple):
+            return item[1].decode("utf-8", "ignore")
+    return ""
+
+
+def _classificar(m, uid, cab, usuario, reg, por_hash, cont):
+    de = email.utils.parseaddr(_decodificar_cabecalho(cab.get("From")))[1].lower()
+    assunto = _decodificar_cabecalho(cab.get("Subject"))
+    if not de or de == usuario.lower():
+        return
+    # 1) aviso de não-entrega (bounce)
+    if de.split("@")[0] in ("mailer-daemon", "postmaster") or RE_RETORNO.search(assunto):
+        alvos = set(RE_EMAIL.findall(cab.get("X-Failed-Recipients", "")))
+        if not alvos:
+            alvos = set(RE_EMAIL.findall(_corpo(m, uid)))
+        for e in alvos:
+            h = hash_email(e)
+            if h in por_hash and (h in reg.enviados) and reg.add_falha(h, "retorno"):
+                cont["retornos"] += 1
+        return
+    # 2) de quem é? pelo remetente ou pela conversa (In-Reply-To / References)
+    h = hash_email(de) if hash_email(de) in por_hash else None
+    if h is None:
+        refs = (cab.get("In-Reply-To", "") + " " + cab.get("References", "")).split()
+        h = next((reg.msgid_para_hash[r] for r in refs if r in reg.msgid_para_hash), None)
+    if h is None:
+        return
+    # 3) pedido para sair
+    if RE_SAIR.search(assunto) or RE_SAIR.search(_corpo(m, uid, 600).split("\n>")[0][:400]):
+        if reg.add_descadastro(h):
+            cont["descadastros"] += 1
+        return
+    # 4) resposta automática (férias, "recebemos sua mensagem"...) não conta como resposta
+    auto = (cab.get("Auto-Submitted", "no").lower() not in ("", "no") or cab.get("X-Autoreply")
+            or cab.get("X-Autorespond") or cab.get("Precedence", "").lower() in ("auto_reply", "bulk", "junk")
+            or RE_AUTO.search(assunto))
+    if auto:
+        return
+    if reg.add_respondido(h):
+        cont["respostas"] += 1
+
+
+def taxa_retorno(estado, reg):
+    desde = estado.get("retomado_em", "")
+    env = [h for h, ts in reg.enviados.items() if ts >= desde]
+    ret = [h for h in env if reg.falhas.get(h, ("", ""))[1] == "retorno"]
+    return len(env), len(ret)
+
+
+# ---------------------------------------------------------------- follow-up
+def dias_uteis_desde(ts_iso, agora_utc, cfg):
+    d, hoje = data_br(ts_iso), agora_utc.astimezone(TZ_BR).date()
+    n = 0
+    while d < hoje:
+        d += timedelta(days=1)
+        if d.weekday() in cfg["dias_da_semana"] and d.isoformat() not in cfg.get("feriados", []):
+            n += 1
+    return n
+
+
+def followups_devidos(contatos, reg, agora_utc, cfg):
+    fu = cfg.get("followup", {})
+    if not fu.get("ativo"):
+        return []
+    dias = int(fu.get("dias_uteis", 5))
+    devidos = [c for c in contatos
+               if c["hash"] in reg.enviados and c["hash"] not in reg.followups
+               and c["hash"] not in reg.respondidos and not reg.bloqueado(c["hash"])
+               and dias_uteis_desde(reg.enviados[c["hash"]], agora_utc, cfg) >= dias]
+    return sorted(devidos, key=lambda c: reg.enviados[c["hash"]])
+
+
 # ---------------------------------------------------------------- e-mail
 class Padrao(dict):
     def __missing__(self, k):
         return ""
 
 
-def montar_mensagem(c, cfg, usuario):
-    with open(ARQ_MENSAGEM, encoding="utf-8") as f:
+RODAPE = ("\n\n--\nSe não quiser receber novos contatos, responda este e-mail com a palavra SAIR "
+          "no assunto e seu endereço será removido da lista.")
+
+
+def campos_do_contato(c):
+    return Padrao(empresa=c["empresa"] or "sua empresa", cidade=c["cidade"], uf=c["uf"],
+                  contato=c["contato"] or "", saudacao=f"Olá, {c['contato']}" if c["contato"] else "Olá")
+
+
+def montar_mensagem(c, cfg, usuario, followup=False, msgid_original=None):
+    arq = ARQ_MENSAGEM_FOLLOWUP if followup else ARQ_MENSAGEM
+    with open(arq, encoding="utf-8") as f:
         corpo = f.read()
-    campos = Padrao(empresa=c["empresa"] or "equipe", cidade=c["cidade"], uf=c["uf"],
-                    contato=c["contato"] or "", saudacao=f"Olá, {c['contato']}" if c["contato"] else "Olá")
+    campos = campos_do_contato(c)
+    assunto = cfg["assunto"].format_map(campos)
     msg = EmailMessage()
     msg["From"] = email.utils.formataddr((cfg["remetente_nome"], usuario))
     msg["To"] = c["email"]
-    msg["Subject"] = cfg["assunto"].format_map(campos)
+    msg["Subject"] = f"Re: {assunto}" if followup else assunto
     msg["Date"] = email.utils.formatdate(localtime=False)
     msg["Message-ID"] = email.utils.make_msgid(domain=usuario.split("@")[-1])
+    if followup and msgid_original:  # mesma conversa do 1º e-mail
+        msg["In-Reply-To"] = msgid_original
+        msg["References"] = msgid_original
     if cfg.get("responder_para"):
         msg["Reply-To"] = cfg["responder_para"]
-    # Botão "Cancelar inscrição" do Gmail/Outlook: envia um e-mail com assunto SAIR para você.
     msg["List-Unsubscribe"] = f"<mailto:{usuario}?subject=SAIR>"
-    rodape = ("\n\n--\nSe não quiser receber novos contatos, responda este e-mail com a palavra SAIR "
-              "no assunto e seu endereço será removido da lista.")
-    msg.set_content(corpo.format_map(campos).strip() + rodape)
+    msg.set_content(corpo.format_map(campos).strip() + RODAPE)
     return msg
 
 
@@ -363,36 +645,64 @@ def enviar(msg, usuario, senha, cfg):
         s.send_message(msg)
 
 
-def verificar_descadastros(usuario, senha, cfg, descadastrados):
-    """Lê a caixa de entrada procurando respostas com 'SAIR' / 'descadastrar' e bloqueia o remetente."""
-    novos = 0
+# ---------------------------------------------------------------- resumo diário
+def talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha, forcar=False):
+    agora = datetime.now(timezone.utc)
+    local = agora.astimezone(TZ_BR)
+    hoje = local.date()
+    if not forcar:
+        if not cfg.get("resumo", {}).get("ativo", True):
+            return
+        if local.strftime("%H:%M") < cfg.get("resumo", {}).get("hora", "17:00"):
+            return
+        if estado.get("ultimo_resumo") == hoje.isoformat() or local.weekday() not in cfg["dias_da_semana"]:
+            return
+    por_hash = {c["hash"]: c for c in contatos}
+    de_hoje = lambda d: {h for h, ts in d.items() if ts and data_br(ts) == hoje and h in por_hash}
+    env, fu, resp, desc = de_hoje(reg.enviados), de_hoje(reg.followups), de_hoje(reg.respondidos), de_hoje(reg.descadastrados)
+    falhas_hoje = {h for h, (ts, mot) in reg.falhas.items() if ts and data_br(ts) == hoje and h in por_hash}
+    da_lista = lambda d: [h for h in d if h in por_hash]
+    tot_env = len(da_lista(reg.enviados))
+    tot_resp = len(da_lista(reg.respondidos))
+    pend = sum(1 for c in contatos if c["hash"] not in reg.enviados and not reg.bloqueado(c["hash"]))
+    n_env, n_ret = taxa_retorno(estado, reg)
+
+    def linha(h):
+        c = por_hash[h]
+        return f"  • {c['empresa'] or '(sem nome)'} — {c['cidade']}/{c['uf']} — {c['email']}"
+
+    partes = [f"Resumo do robô de e-mails — {hoje:%d/%m/%Y}", ""]
+    if estado.get("pausado"):
+        partes += [f"⚠️ ROBÔ PAUSADO: {estado['pausado']}",
+                   "Para retomar: Actions → Robô de e-mails → Run workflow → marque 'Retomar após pausa'.", ""]
+    partes += [f"Hoje: {len(env)} primeiro(s) e-mail(s), {len(fu)} follow-up(s), {len(resp)} resposta(s), "
+               f"{len(desc)} descadastro(s), {len(falhas_hoje)} endereço(s) inválido(s)/retornado(s).", ""]
+    if resp:
+        partes += ["RESPONDERAM HOJE (responda/ligue o quanto antes):"] + [linha(h) for h in sorted(resp)] + [""]
+    if desc:
+        partes += ["Pediram para sair (já bloqueados):"] + [linha(h) for h in sorted(desc)] + [""]
+    partes += [
+        "Totais da campanha:",
+        f"  Contatos na lista: {len(contatos)}",
+        f"  Já receberam o 1º e-mail: {tot_env}   |   Follow-ups enviados: {len(da_lista(reg.followups))}",
+        f"  Respostas: {tot_resp}" + (f" ({tot_resp / tot_env:.1%} de quem recebeu)" if tot_env else ""),
+        f"  Descadastros: {len(da_lista(reg.descadastrados))}   |   Inválidos/retornos: {len(da_lista(reg.falhas))}",
+        f"  Taxa de retorno: {(n_ret / n_env if n_env else 0):.1%} (pausa automática acima de "
+        f"{cfg.get('pausa_taxa_retorno', 0.05):.0%})",
+        f"  Ainda na fila: {pend}   |   Limite de hoje: {limite_do_dia(cfg, contatos, reg.enviados, agora)} por dia",
+    ]
+    msg = EmailMessage()
+    msg["From"] = email.utils.formataddr(("Robô de e-mails", usuario))
+    msg["To"] = cfg.get("resumo", {}).get("para") or usuario
+    msg["Subject"] = (f"Resumo {hoje:%d/%m}: {len(env) + len(fu)} enviados, {len(resp)} resposta(s)"
+                      + (" — PAUSADO" if estado.get("pausado") else ""))
+    msg.set_content("\n".join(partes))
     try:
-        with imaplib.IMAP4_SSL(cfg["imap_servidor"], timeout=60) as m:
-            m.login(usuario, senha)
-            m.select("INBOX", readonly=True)
-            desde = (datetime.now() - timedelta(days=cfg.get("imap_dias", 30))).strftime("%d-%b-%Y")
-            ids = set()
-            for criterio in ('SUBJECT "SAIR"', 'SUBJECT "descadastr"', 'BODY "descadastr"',
-                             'SUBJECT "unsubscribe"', 'SUBJECT "remover"'):
-                typ, data = m.search(None, f'(SINCE {desde} {criterio})')
-                if typ == "OK" and data and data[0]:
-                    ids.update(data[0].split())
-            for i in ids:
-                typ, data = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (FROM)])")
-                if typ != "OK" or not data or not data[0]:
-                    continue
-                remetente = email.utils.parseaddr(data[0][1].decode(errors="ignore").split(":", 1)[-1])[1]
-                if remetente and remetente.lower() != usuario.lower():
-                    h = hash_email(remetente)
-                    if h not in descadastrados:
-                        descadastrados[h] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-                        anexar(ARQ_DESCADASTRO, f"{h};{descadastrados[h]}")
-                        novos += 1
-        if novos:
-            log(f"{novos} novo(s) pedido(s) de descadastro registrado(s).")
+        enviar(msg, usuario, senha, cfg)
+        estado["ultimo_resumo"] = hoje.isoformat()
+        log("Resumo do dia enviado para o seu e-mail.")
     except Exception as ex:
-        log(f"AVISO: não foi possível ler a caixa de entrada para descadastros ({ex}).")
-    return novos
+        log(f"AVISO: não foi possível enviar o resumo ({type(ex).__name__}).")
 
 
 # ---------------------------------------------------------------- git (salvar progresso no GitHub)
@@ -420,30 +730,28 @@ def main():
     ap.add_argument("--simular", action="store_true", help="não envia; mostra a ordem de envio")
     ap.add_argument("--quantos", type=int, default=40, help="(com --simular) quantos mostrar")
     ap.add_argument("--inicio", help="(com --simular) data/hora inicial em UTC, ex.: 2026-12-21T10:00")
+    ap.add_argument("--resumo-agora", action="store_true", help="só manda o resumo do dia e sai")
     args = ap.parse_args()
 
     cfg = carregar_json(ARQ_CONFIG, None)
     os.makedirs(DADOS, exist_ok=True)
     contatos = carregar_contatos()
     preencher_populacao(contatos)
-
-    enviados = ler_hashes(ARQ_ENVIADOS)
-    descadastrados = ler_hashes(ARQ_DESCADASTRO)
-    falhas = ler_hashes(ARQ_FALHAS)
+    por_hash = {c["hash"]: c for c in contatos}
+    reg = Registros()
     estado = carregar_json(ARQ_ESTADO, {})
+    intervalo = int(cfg["intervalo_segundos"])
 
     def pendentes():
-        return [c for c in contatos if c["hash"] not in enviados
-                and c["hash"] not in descadastrados and c["hash"] not in falhas]
-
-    intervalo = int(cfg["intervalo_segundos"])
+        return [c for c in contatos if c["hash"] not in reg.enviados and not reg.bloqueado(c["hash"])]
 
     # ---------- modo simulação: mostra a fila sem enviar nada
     if args.simular:
         t = (datetime.fromisoformat(args.inicio).replace(tzinfo=timezone.utc)
              if args.inicio else datetime.now(timezone.utc))
         fila, est, ja = pendentes(), json.loads(json.dumps(estado)), set()
-        print(f"\nSimulação a partir de {t:%Y-%m-%d %H:%M} UTC — {len(fila)} pendentes\n")
+        print(f"\nSimulação a partir de {t:%Y-%m-%d %H:%M} UTC — {len(fila)} pendentes "
+              f"(limite de hoje: {limite_do_dia(cfg, contatos, reg.enviados, t)})\n")
         print(f"{'#':>4}  {'UTC':5}  {'local':5}  {'região':12} {'tipo':8} {'cidade/UF':28} {'pop':>11}  e-mail")
         n = 0
         while n < args.quantos:
@@ -472,109 +780,146 @@ def main():
     if not usuario or not senha:
         sys.exit("ERRO: defina EMAIL_USUARIO e EMAIL_SENHA_APP (segredos do GitHub ou variáveis de ambiente).")
 
+    if args.resumo_agora:
+        processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
+        talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha, forcar=True)
+        salvar_json(ARQ_ESTADO, estado)
+        salvar_progresso_git("resumo")
+        return
+
     # trava de segurança: não envia enquanto o texto tiver marcadores como [SEU NOME]
-    with open(ARQ_MENSAGEM, encoding="utf-8") as f:
-        textos = f.read() + cfg["assunto"] + cfg["remetente_nome"]
+    textos = cfg["assunto"] + cfg["remetente_nome"]
+    for arq in [ARQ_MENSAGEM] + ([ARQ_MENSAGEM_FOLLOWUP] if cfg.get("followup", {}).get("ativo") else []):
+        with open(arq, encoding="utf-8") as f:
+            textos += f.read()
     pendencias = sorted(set(re.findall(r"\[[A-ZÁÉÍÓÚÂÊÔÃÕÇ /]{3,}\]", textos)))
     if pendencias:
-        sys.exit("ERRO: preencha antes de enviar, em mensagem.txt / config.json: " + ", ".join(pendencias))
+        sys.exit("ERRO: preencha antes de enviar, em mensagem.txt / mensagem_followup.txt / config.json: "
+                 + ", ".join(pendencias))
+
+    if os.environ.get("ROBO_RETOMAR") == "1" and estado.get("pausado"):
+        log(f"Retomando após pausa ({estado['pausado']}).")
+        estado.pop("pausado", None)
+        estado["retomado_em"] = Registros.agora()
 
     tempo_max = float(os.environ.get("ROBO_MINUTOS_MAX", cfg["minutos_max_por_execucao"])) * 60
     inicio_exec = time.monotonic()
-    ultimo_imap = 0.0
-    enviados_nesta_execucao = 0
+    ultimo_imap = None  # lê a caixa logo no início, antes de qualquer envio
+    n_exec = 0
     erros_seguidos = 0
-    log(f"Pendentes: {len(pendentes())} | já enviados: {len(enviados)} | descadastrados: {len(descadastrados)} "
-        f"| limite de hoje: {limite_do_dia(cfg, contatos, enviados, datetime.now(timezone.utc))}")
+    pausa_taxa = float(cfg.get("pausa_taxa_retorno", 0.05))
+    pausa_min = int(cfg.get("pausa_minimo_envios", 20))
 
-    while time.monotonic() - inicio_exec < tempo_max:
-        agora = datetime.now(timezone.utc)
+    try:
+        verificar_dominios(contatos, reg)
+        log(f"Pendentes: {len(pendentes())} | enviados: {len(reg.enviados)} | follow-ups: {len(reg.followups)} "
+            f"| respostas: {len(reg.respondidos)} | limite de hoje: "
+            f"{limite_do_dia(cfg, contatos, reg.enviados, datetime.now(timezone.utc))}")
 
-        # pedidos de descadastro (a cada 30 min)
-        if time.monotonic() - ultimo_imap > 1800:
-            verificar_descadastros(usuario, senha, cfg, descadastrados)
-            ultimo_imap = time.monotonic()
+        while time.monotonic() - inicio_exec < tempo_max:
+            agora = datetime.now(timezone.utc)
 
-        fila = pendentes()
-        if not fila:
-            log("Todos os contatos já receberam o e-mail. Campanha concluída! 🎉")
-            break
+            if ultimo_imap is None or time.monotonic() - ultimo_imap > 1800:  # caixa de entrada a cada 30 min
+                processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
+                ultimo_imap = time.monotonic()
 
-        # limite diário (janela móvel de 24h — o Gmail gratuito permite ~500/dia)
-        corte = (agora - timedelta(hours=24)).isoformat(timespec="seconds")
-        ultimas_24h = sum(1 for ts in enviados.values() if ts >= corte)
-        limite_hoje = limite_do_dia(cfg, contatos, enviados, agora)
-        if ultimas_24h >= limite_hoje:
-            log(f"Limite do dia atingido ({ultimas_24h}/{limite_hoje}). Encerrando.")
-            break
+            # pausa automática por excesso de retornos
+            n_env, n_ret = taxa_retorno(estado, reg)
+            if not estado.get("pausado") and n_env >= pausa_min and n_ret / n_env > pausa_taxa:
+                estado["pausado"] = (f"taxa de retorno de {n_ret / n_env:.1%} ({n_ret} de {n_env}) "
+                                     f"acima de {pausa_taxa:.0%} em {agora.astimezone(TZ_BR):%d/%m %H:%M}")
+            if estado.get("pausado"):
+                log(f"ROBÔ PAUSADO: {estado['pausado']}. Revise a lista e use 'Retomar após pausa'.")
+                break
 
-        # respeita o intervalo desde o último envio (inclusive entre execuções)
-        ultimo = estado.get("ultimo_envio_utc")
-        if ultimo:
-            espera = intervalo - (agora - datetime.fromisoformat(ultimo)).total_seconds()
-            if espera > 0:
-                time.sleep(min(espera, max(0, tempo_max - (time.monotonic() - inicio_exec))))
+            fila = pendentes()
+            devidos = followups_devidos(contatos, reg, agora, cfg)
+            if not fila and not devidos:
+                log("Nada a enviar: todos já receberam (e os follow-ups estão em dia).")
+                break
+
+            # limite do dia (janela móvel de 24h, somando 1º e-mail + follow-up)
+            corte = (agora - timedelta(hours=24)).isoformat(timespec="seconds")
+            ultimas_24h = sum(1 for ts in list(reg.enviados.values()) + list(reg.followups.values()) if ts >= corte)
+            limite_hoje = limite_do_dia(cfg, contatos, reg.enviados, agora)
+            if ultimas_24h >= limite_hoje:
+                log(f"Limite do dia atingido ({ultimas_24h}/{limite_hoje}). Encerrando.")
+                break
+
+            ultimo = estado.get("ultimo_envio_utc")
+            if ultimo:
+                espera = intervalo - (agora - datetime.fromisoformat(ultimo)).total_seconds()
+                if espera > 0:
+                    time.sleep(min(espera, max(0, tempo_max - (time.monotonic() - inicio_exec))))
+                    continue
+
+            # follow-ups vencidos têm prioridade; depois, contatos novos
+            devidos_abertos = [c for c in devidos if estado_aberto(c["uf"], agora, cfg)]
+            if devidos_abertos:
+                contato, e_followup = devidos_abertos[0], True
+            else:
+                contato, e_followup = escolher_proximo(fila, agora, cfg, estado), False
+            if contato is None:
+                restante_min = (tempo_max - (time.monotonic() - inicio_exec)) / 60
+                m = proxima_abertura(fila + devidos, agora, cfg, restante_min)
+                if m is None:
+                    log("Nenhum estado em horário comercial agora nem até o fim desta execução. Encerrando.")
+                    break
+                log(f"Fora do horário em todos os estados pendentes. Aguardando {m} min.")
+                time.sleep(m * 60)
                 continue
 
-        contato = escolher_proximo(fila, agora, cfg, estado)
-        if contato is None:
-            restante_min = (tempo_max - (time.monotonic() - inicio_exec)) / 60
-            m = proxima_abertura(fila, agora, cfg, restante_min)
-            if m is None:
-                log("Nenhum estado em horário comercial agora nem até o fim desta execução. Encerrando.")
+            local = agora.astimezone(ZoneInfo(FUSO_POR_UF[contato["uf"]]))
+            msg = montar_mensagem(contato, cfg, usuario, followup=e_followup,
+                                  msgid_original=reg.msgid_original.get(contato["hash"]))
+            try:
+                enviar(msg, usuario, senha, cfg)
+            except smtplib.SMTPAuthenticationError as ex:
+                log(f"ERRO de login no e-mail ({ex.smtp_code}). Confira EMAIL_USUARIO e a senha de app. Encerrando.")
                 break
-            log(f"Fora do horário em todos os estados pendentes. Aguardando {m} min.")
-            time.sleep(m * 60)
-            continue
+            except smtplib.SMTPRecipientsRefused:
+                reg.add_falha(contato["hash"], "recusado")
+                log(f"Endereço recusado, pulando: {mascarar(contato['email'])} ({contato['cidade']}/{contato['uf']})")
+                estado["ultimo_envio_utc"] = agora.isoformat(timespec="seconds")
+                continue
+            except (smtplib.SMTPDataError, smtplib.SMTPSenderRefused) as ex:
+                texto = str(ex).lower()
+                if "5.4.5" in texto or "limit" in texto or "quota" in texto:
+                    log("O provedor informou que o limite diário de envio foi atingido. Encerrando.")
+                    break
+                erros_seguidos += 1
+                log(f"Erro no envio ({ex}). Tentativa {erros_seguidos}/5.")
+                if erros_seguidos >= 5:
+                    break
+                time.sleep(intervalo)
+                continue
+            except Exception as ex:
+                erros_seguidos += 1
+                log(f"Erro de conexão ({type(ex).__name__}: {ex}). Tentativa {erros_seguidos}/5.")
+                if erros_seguidos >= 5:
+                    break
+                time.sleep(intervalo)
+                continue
 
-        local = agora.astimezone(ZoneInfo(FUSO_POR_UF[contato["uf"]]))
-        tipo = "capital" if contato["capital"] else "interior"
-        try:
-            enviar(montar_mensagem(contato, cfg, usuario), usuario, senha, cfg)
-        except smtplib.SMTPAuthenticationError as ex:
-            log(f"ERRO de login no e-mail ({ex.smtp_code}). Confira EMAIL_USUARIO e a senha de app. Encerrando.")
-            break
-        except smtplib.SMTPRecipientsRefused:
-            falhas[contato["hash"]] = agora.isoformat(timespec="seconds")
-            anexar(ARQ_FALHAS, f"{contato['hash']};{falhas[contato['hash']]};recusado")
-            log(f"Endereço recusado, pulando: {mascarar(contato['email'])} ({contato['cidade']}/{contato['uf']})")
+            erros_seguidos = 0
+            if e_followup:
+                reg.add_followup(contato["hash"], msg["Message-ID"])
+            else:
+                reg.add_enviado(contato["hash"], msg["Message-ID"])
             estado["ultimo_envio_utc"] = agora.isoformat(timespec="seconds")
-            continue
-        except (smtplib.SMTPDataError, smtplib.SMTPSenderRefused) as ex:
-            texto = str(ex).lower()
-            if "5.4.5" in texto or "limit" in texto or "quota" in texto:
-                log("O provedor informou que o limite diário de envio foi atingido. Encerrando.")
-                break
-            erros_seguidos += 1
-            log(f"Erro no envio ({ex}). Tentativa {erros_seguidos}/5.")
-            if erros_seguidos >= 5:
-                break
-            time.sleep(intervalo)
-            continue
-        except Exception as ex:
-            erros_seguidos += 1
-            log(f"Erro de conexão ({type(ex).__name__}: {ex}). Tentativa {erros_seguidos}/5.")
-            if erros_seguidos >= 5:
-                break
-            time.sleep(intervalo)
-            continue
-
-        erros_seguidos = 0
-        ts = agora.isoformat(timespec="seconds")
-        enviados[contato["hash"]] = ts
-        anexar(ARQ_ENVIADOS, f"{contato['hash']};{ts}")
-        estado["ultimo_envio_utc"] = ts
+            salvar_json(ARQ_ESTADO, estado)
+            n_exec += 1
+            tipo = "FOLLOW-UP" if e_followup else ("capital" if contato["capital"] else "interior")
+            log(f"#{len(reg.enviados) + len(reg.followups)} enviado → {contato['regiao']} | {tipo} | "
+                f"{contato['cidade']}/{contato['uf']} | {local:%H:%M} local | {mascarar(contato['email'])}")
+            if n_exec % int(cfg.get("salvar_a_cada", 5)) == 0:
+                salvar_progresso_git(f"{len(reg.enviados)} enviados")
+    finally:
+        processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
+        talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha)
         salvar_json(ARQ_ESTADO, estado)
-        enviados_nesta_execucao += 1
-        log(f"#{len(enviados)} enviado → {contato['regiao']} | {tipo} | {contato['cidade']}/{contato['uf']} "
-            f"| {local:%H:%M} local | {mascarar(contato['email'])}")
-
-        if enviados_nesta_execucao % int(cfg.get("salvar_a_cada", 5)) == 0:
-            salvar_progresso_git(f"{len(enviados)} enviados")
-
-    salvar_json(ARQ_ESTADO, estado)
-    salvar_progresso_git(f"{len(enviados)} enviados (fim da execução)")
-    log(f"Fim. Enviados nesta execução: {enviados_nesta_execucao}. Pendentes: {len(pendentes())}.")
+        salvar_progresso_git(f"{len(reg.enviados)} enviados (fim da execução)")
+        log(f"Fim. Enviados nesta execução: {n_exec}. Pendentes: {len(pendentes())}.")
 
 
 if __name__ == "__main__":
