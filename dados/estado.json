@@ -8,7 +8,8 @@
  },
  "imap_desde": "15-Dec-2026",
  "imap_uidvalidity": "1",
- "imap_ultimo_uid": 173,
+ "imap_ultimo_uid": 183,
  "ultima_regiao": "Norte",
- "ultimo_envio_utc": "2026-12-17T17:37:30+00:00"
+ "ultimo_envio_utc": "2026-12-17T17:37:30+00:00",
+ "ultimo_resumo": "2026-12-17"
 }
