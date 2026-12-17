@@ -1,0 +1,20 @@
+empresa;email;cidade;uf;populacao
+Transportes Alfa;contato@alfa-exemplo.com.br;São Paulo;SP;11911337
+Rodo Beta;comercial@beta-exemplo.com.br;Campinas;SP;1185977
+Log Gama;vendas@gama-exemplo.com.br;Rio de Janeiro;RJ;6731133
+Cargas Delta;contato@delta-exemplo.com.br;Belo Horizonte;MG;2416339
+Trans Épsilon;sac@epsilon-exemplo.com.br;Uberlândia;MG;754954
+Expresso Zeta;contato@zeta-exemplo.com.br;Vitória;ES;330526
+Trans Eta;eta@eta-exemplo.com.br;Ribeirão Preto;SP;730000
+Rodo Teta;teta@teta-exemplo.com.br;Guarulhos;SP;1345364
+Log Iota;iota@iota-exemplo.com.br;Franca;SP;360000
+Trans Kapa;kapa@kapa-exemplo.com.br;São Paulo;SP;11911337
+Sul Cargas;sul@sul-exemplo.com.br;Curitiba;PR;1829225
+Trans Gaúcha;rs@rs-exemplo.com.br;Caxias do Sul;RS;480000
+Centro Log;co@co-exemplo.com.br;Cuiabá;MT;650000
+Rondo Trans;ro@ro-exemplo.com.br;Rondonópolis;MT;250000
+Acre Cargas;ac@ac-exemplo.com.br;Rio Branco;AC;390000
+Norte Log;pa@pa-exemplo.com.br;Belém;PA;1300000
+Nordeste Exp;ba@ba-exemplo.com.br;Salvador;BA;2500000
+Duplicado;CONTATO@alfa-exemplo.com.br;São Paulo;SP;11911337
+Sem UF;x@x-exemplo.com.br;Lugar;XX;

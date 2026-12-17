@@ -1,0 +1,24 @@
+{
+  "assunto": "Parceria em transporte para {empresa}",
+  "remetente_nome": "Seu Nome | Sua Empresa",
+  "responder_para": "",
+
+  "intervalo_segundos": 120,
+  "limite_diario": 400,
+  "minutos_max_por_execucao": 345,
+  "salvar_a_cada": 5,
+
+  "hora_inicio": "07:00",
+  "hora_fim": "18:00",
+  "dias_da_semana": [0, 1, 2, 3, 4],
+  "feriados": ["2026-12-25", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26", "2027-04-21", "2027-05-01", "2027-05-27", "2027-09-07", "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25"],
+
+  "ordem_regioes": ["Sudeste", "Sul", "Centro-Oeste", "Nordeste", "Norte"],
+  "modo_regioes": "sequencial",
+  "intercalar": {"capitais": 1, "interior": 1},
+
+  "smtp_servidor": "smtp.gmail.com",
+  "smtp_porta": 465,
+  "imap_servidor": "imap.gmail.com",
+  "imap_dias": 30
+}

@@ -1,0 +1,7 @@
+# NUNCA suba a lista aberta — só a versão cifrada (dados/contatos.csv.enc)
+contatos.csv
+*.xlsx
+*.xls
+chave.txt
+__pycache__/
+planilha_fake.*

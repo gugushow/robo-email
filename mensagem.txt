@@ -1,0 +1,13 @@
+{saudacao}, tudo bem?
+
+Meu nome é [SEU NOME], da [SUA EMPRESA]. Estamos entrando em contato com transportadoras de {cidade}/{uf} porque [EXPLIQUE EM 1 OU 2 FRASES O QUE VOCÊ OFERECE E POR QUE INTERESSA À {empresa}].
+
+[UM BENEFÍCIO CONCRETO — ex.: prazo, preço, rota, certificação.]
+
+Faz sentido conversarmos 10 minutos esta semana? Se preferir, me diga o melhor contato na {empresa} para esse assunto.
+
+Atenciosamente,
+[SEU NOME]
+[CARGO] — [SUA EMPRESA]
+[TELEFONE / WHATSAPP]
+[SITE]

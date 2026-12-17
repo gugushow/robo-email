@@ -1,0 +1,56 @@
+name: Robô de e-mails
+
+# Horários em UTC. 10:00 UTC = 07:00 em Brasília.
+# Cada execução dura até ~5h45 (limite do GitHub é 6h), então 3 execuções cobrem o dia
+# inteiro, inclusive os estados com fuso UTC-4 (MT, MS, AM, RO, RR) e UTC-5 (AC).
+# O próprio robô confere o horário local de cada estado antes de enviar.
+on:
+  schedule:
+    - cron: "0 10 * * 1-5"   # 07:00 Brasília
+    - cron: "50 15 * * 1-5"  # 12:50 Brasília
+    - cron: "40 21 * * 1-5"  # 18:40 Brasília (só estados UTC-4 e UTC-5 ainda abertos)
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Só simular a ordem (não envia nada)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+# Nunca roda duas cópias ao mesmo tempo (evita e-mails duplicados).
+concurrency:
+  group: robo-email
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Simular ordem de envio
+        if: github.event_name == 'workflow_dispatch' && inputs.simular
+        env:
+          CHAVE_LISTA: ${{ secrets.CHAVE_LISTA }}
+        run: python robo.py --simular --quantos 60
+
+      - name: Enviar e-mails
+        if: github.event_name == 'schedule' || !inputs.simular
+        env:
+          CHAVE_LISTA: ${{ secrets.CHAVE_LISTA }}
+          EMAIL_USUARIO: ${{ secrets.EMAIL_USUARIO }}
+          EMAIL_SENHA_APP: ${{ secrets.EMAIL_SENHA_APP }}
+          ROBO_GIT_COMMIT: "1"
+        run: |
+          git config user.name  "robo-email"
+          git config user.email "robo-email@users.noreply.github.com"
+          python robo.py
