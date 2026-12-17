@@ -1,6 +1,6 @@
 {saudacao}, tudo bem?
 
-Sou [SEU NOME], da [NOME DA EMPRESA]. Trabalhamos com tacógrafos digitais com Wi-Fi, homologados pelo Inmetro, para transportadoras de {cidade}/{uf} e região.
+Sou Teste, da Empresa Teste. Trabalhamos com tacógrafos digitais com Wi-Fi, homologados pelo Inmetro, para transportadoras de {cidade}/{uf} e região.
 
 O equipamento registra toda a jornada do motorista (tempo ao volante, paradas e descansos) e os dados são transferidos pelo Wi-Fi, sem depender de alguém ir até cada caminhão para baixar as informações. Tudo fica disponível em relatórios prontos e no aplicativo, no celular ou no computador.
 
@@ -12,7 +12,6 @@ Para a {empresa}, isso significa:
 Posso mostrar como funciona em 15 minutos, por vídeo ou na sua empresa? Se esse assunto não for com você, me indica quem cuida da frota?
 
 Atenciosamente,
-[SEU NOME]
-[NOME DA EMPRESA]
-[TELEFONE / WHATSAPP]
-[SITE]
+Teste
+Empresa Teste
+(00) 0000-0000

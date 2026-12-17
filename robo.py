@@ -268,6 +268,8 @@ def preencher_populacao(contatos):
 
 # ---------------------------------------------------------------- regras de horário
 def estado_aberto(uf, agora_utc, cfg):
+    if os.environ.get("ROBO_IGNORAR_HORARIO") == "1":  # botão "Teste agora" do workflow
+        return True
     local = agora_utc.astimezone(ZoneInfo(FUSO_POR_UF[uf]))
     if local.weekday() not in cfg["dias_da_semana"]:
         return False
@@ -916,7 +918,8 @@ def main():
                 salvar_progresso_git(f"{len(reg.enviados)} enviados")
     finally:
         processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
-        talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha)
+        talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha,
+                             forcar=os.environ.get("ROBO_IGNORAR_HORARIO") == "1")
         salvar_json(ARQ_ESTADO, estado)
         salvar_progresso_git(f"{len(reg.enviados)} enviados (fim da execução)")
         log(f"Fim. Enviados nesta execução: {n_exec}. Pendentes: {len(pendentes())}.")

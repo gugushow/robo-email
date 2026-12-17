@@ -18,6 +18,10 @@ on:
         description: "Só simular a ordem (não envia nada)"
         type: boolean
         default: true
+      teste_agora:
+        description: "Teste agora: ignora horário/dia útil e manda o resumo no fim"
+        type: boolean
+        default: false
       retomar:
         description: "Retomar após pausa automática (excesso de retornos)"
         type: boolean
@@ -58,6 +62,7 @@ jobs:
           EMAIL_SENHA_APP: ${{ secrets.EMAIL_SENHA_APP }}
           ROBO_GIT_COMMIT: "1"
           ROBO_RETOMAR: ${{ inputs.retomar && '1' || '0' }}
+          ROBO_IGNORAR_HORARIO: ${{ inputs.teste_agora && '1' || '0' }}
         run: |
           git config user.name  "robo-email"
           git config user.email "robo-email@users.noreply.github.com"

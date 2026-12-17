@@ -1,6 +1,6 @@
 {
   "assunto": "Controle de jornada dos motoristas da {empresa}",
-  "remetente_nome": "[SEU NOME] | [NOME DA EMPRESA]",
+  "remetente_nome": "Teste | Empresa Teste",
   "responder_para": "",
   "intervalo_segundos": 120,
   "limite_diario": 400,
