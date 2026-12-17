@@ -659,11 +659,39 @@ def enviar(msg, usuario, senha, cfg):
         s.send_message(msg)
 
 
+def limpar_usuario(bruto):
+    """Aceita erros comuns de colagem: aspas, <...>, 'mailto:', espaços e caracteres invisíveis."""
+    limpo = re.sub(r"[\u200b-\u200f\u2060\ufeff\s]", "", bruto or "")
+    achado = RE_EMAIL.search(limpo)
+    return achado.group(0) if achado else limpo
+
+
+def diagnostico_usuario(valor):
+    """Descreve o problema sem nunca mostrar o valor do segredo."""
+    dicas = []
+    if "@" not in valor:
+        dicas.append("não tem '@' (coloque o endereço COMPLETO, ex.: fulano@gmail.com, não só o nome de usuário)")
+    elif valor.count("@") > 1:
+        dicas.append("tem mais de um '@'")
+    else:
+        dominio = valor.split("@", 1)[1]
+        if "." not in dominio:
+            dicas.append("falta o final do domínio depois do '@' (ex.: @gmail.com)")
+        if dominio.lower().startswith("gmail") and dominio.lower() != "gmail.com":
+            dicas.append("o domínio deveria ser exatamente gmail.com")
+    if any(ord(ch) > 127 for ch in valor):
+        dicas.append("tem acento ou caractere especial")
+    if re.search(r"[,;:()\[\]\\\"' ]", valor):
+        dicas.append("tem vírgula, espaço, aspas ou outro símbolo")
+    return "; ".join(dicas) or "formato inesperado"
+
+
 def validar_credenciais(usuario, senha):
     """Pega os erros mais comuns de cadastro dos segredos antes de tentar enviar."""
     problemas = []
     if not RE_EMAIL.fullmatch(usuario):
-        problemas.append(f"EMAIL_USUARIO não parece um endereço de e-mail ({len(usuario)} caractere(s))")
+        problemas.append(f"EMAIL_USUARIO não parece um endereço de e-mail ({len(usuario)} caractere(s)): "
+                         f"{diagnostico_usuario(usuario)}")
     if not re.fullmatch(r"[a-zA-Z]{16}", senha):
         problemas.append(f"EMAIL_SENHA_APP deveria ter 16 letras; tem {len(senha)} caractere(s)")
     if problemas:
@@ -801,7 +829,7 @@ def main():
         return
 
     # ---------- envio real
-    usuario = os.environ.get("EMAIL_USUARIO", "").strip()
+    usuario = limpar_usuario(os.environ.get("EMAIL_USUARIO", ""))
     senha = os.environ.get("EMAIL_SENHA_APP", "").replace(" ", "").strip()
     if not usuario or not senha:
         sys.exit("ERRO: defina EMAIL_USUARIO e EMAIL_SENHA_APP (segredos do GitHub ou variáveis de ambiente).")
