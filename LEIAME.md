@@ -37,9 +37,8 @@ O comando cria `dados/contatos.csv.enc`, que vai para o GitHub, e `chave.txt`, q
 
 > Sem Python no computador? Mande a planilha para o Claude e peça para gerar o `contatos.csv.enc` e a chave.
 
-> **Teste com planilha fake:** o zip já vem com `dados/contatos.csv.enc` contendo 116 transportadoras FAKE (todos os estados). Os e-mails terminam em `.invalid`, que não chega a ninguém. Use no segredo `CHAVE_LISTA` a chave da planilha fake: `GlytkEcnXmAZJWtd8tpCEoVLFV35pij20GRWCYpQKC0=`.
-> Para ver os e-mails chegando de verdade na sua caixa, rode `python ferramentas/gerar_planilha_fake.py --email-teste voce@gmail.com` e cifre a `planilha_fake.xlsx` gerada.
-> Quando for usar a lista real, rode `cifrar.py` com ela. Ele gera uma chave nova, e você atualiza o segredo `CHAVE_LISTA`.
+> **Teste com planilha fake:** o repositório vem com `dados/contatos.csv.enc` contendo 116 transportadoras FAKE (e-mails `.invalid`, que não chegam a ninguém).
+> **Para a lista real, gere SEMPRE uma chave nova no seu computador** (rode `cifrar.py` numa pasta sem `chave.txt`) e cole direto no segredo `CHAVE_LISTA`. Nunca escreva a chave em arquivos do repositório, chats ou e-mails.
 
 ### 4. Crie o repositório no GitHub
 1. github.com → **New repository** → nome `robo-email` → **Public** → Create.
