@@ -640,11 +640,32 @@ def montar_mensagem(c, cfg, usuario, followup=False, msgid_original=None):
     return msg
 
 
+class FalhaLogin(Exception):
+    pass
+
+
 def enviar(msg, usuario, senha, cfg):
     contexto = ssl.create_default_context()
     with smtplib.SMTP_SSL(cfg["smtp_servidor"], cfg["smtp_porta"], context=contexto, timeout=60) as s:
-        s.login(usuario, senha)
+        try:
+            s.login(usuario, senha)
+        except smtplib.SMTPAuthenticationError:
+            raise
+        except smtplib.SMTPServerDisconnected as ex:
+            raise FalhaLogin(f"o servidor encerrou a conexão no login ({ex})")
         s.send_message(msg)
+
+
+def validar_credenciais(usuario, senha):
+    """Pega os erros mais comuns de cadastro dos segredos antes de tentar enviar."""
+    problemas = []
+    if not RE_EMAIL.fullmatch(usuario):
+        problemas.append(f"EMAIL_USUARIO não parece um endereço de e-mail ({len(usuario)} caractere(s))")
+    if not re.fullmatch(r"[a-zA-Z]{16}", senha):
+        problemas.append(f"EMAIL_SENHA_APP deveria ter 16 letras; tem {len(senha)} caractere(s)")
+    if problemas:
+        sys.exit("ERRO nos segredos do GitHub: " + "; ".join(problemas)
+                 + ". Corrija em Settings → Secrets and variables → Actions (lápis ao lado do nome).")
 
 
 # ---------------------------------------------------------------- resumo diário
@@ -782,6 +803,8 @@ def main():
     if not usuario or not senha:
         sys.exit("ERRO: defina EMAIL_USUARIO e EMAIL_SENHA_APP (segredos do GitHub ou variáveis de ambiente).")
 
+    validar_credenciais(usuario, senha)
+
     if args.resumo_agora:
         processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
         talvez_enviar_resumo(cfg, estado, reg, contatos, usuario, senha, forcar=True)
@@ -876,8 +899,9 @@ def main():
                                   msgid_original=reg.msgid_original.get(contato["hash"]))
             try:
                 enviar(msg, usuario, senha, cfg)
-            except smtplib.SMTPAuthenticationError as ex:
-                log(f"ERRO de login no e-mail ({ex.smtp_code}). Confira EMAIL_USUARIO e a senha de app. Encerrando.")
+            except (smtplib.SMTPAuthenticationError, FalhaLogin) as ex:
+                log(f"ERRO de login no Gmail ({ex}). Confira os segredos EMAIL_USUARIO e EMAIL_SENHA_APP "
+                    f"(senha de app de 16 letras, da MESMA conta do EMAIL_USUARIO). Encerrando.")
                 break
             except smtplib.SMTPRecipientsRefused:
                 reg.add_falha(contato["hash"], "recusado")
