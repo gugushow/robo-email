@@ -8,6 +8,7 @@
 *.txt
 !dados/*.txt
 !mensagem.txt
+!mensagem_followup.txt
 !requirements.txt
 chave.txt
 __pycache__/
