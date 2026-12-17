@@ -314,6 +314,21 @@ def proxima_abertura(pendentes, agora_utc, cfg, limite_min):
     return None
 
 
+def limite_do_dia(cfg, contatos, enviados, agora_utc):
+    """Aquecimento da conta: 1ª semana 50/dia, 2ª 100, 3ª 200, depois 330 (config.json).
+    A contagem começa no 1º e-mail enviado para a lista ATUAL (testes com outra lista não contam)."""
+    limite = int(cfg["limite_diario"])
+    etapas = cfg.get("aquecimento_por_semana") or []
+    if not etapas:
+        return limite
+    da_lista = {c["hash"] for c in contatos}
+    datas = [ts for h, ts in enviados.items() if h in da_lista and ts]
+    if not datas:
+        return min(limite, int(etapas[0]))
+    semanas = (agora_utc - datetime.fromisoformat(min(datas))).days // 7
+    return min(limite, int(etapas[min(semanas, len(etapas) - 1)]))
+
+
 # ---------------------------------------------------------------- e-mail
 class Padrao(dict):
     def __missing__(self, k):
@@ -469,7 +484,8 @@ def main():
     ultimo_imap = 0.0
     enviados_nesta_execucao = 0
     erros_seguidos = 0
-    log(f"Pendentes: {len(pendentes())} | já enviados: {len(enviados)} | descadastrados: {len(descadastrados)}")
+    log(f"Pendentes: {len(pendentes())} | já enviados: {len(enviados)} | descadastrados: {len(descadastrados)} "
+        f"| limite de hoje: {limite_do_dia(cfg, contatos, enviados, datetime.now(timezone.utc))}")
 
     while time.monotonic() - inicio_exec < tempo_max:
         agora = datetime.now(timezone.utc)
@@ -487,8 +503,9 @@ def main():
         # limite diário (janela móvel de 24h — o Gmail gratuito permite ~500/dia)
         corte = (agora - timedelta(hours=24)).isoformat(timespec="seconds")
         ultimas_24h = sum(1 for ts in enviados.values() if ts >= corte)
-        if ultimas_24h >= cfg["limite_diario"]:
-            log(f"Limite diário atingido ({ultimas_24h}/{cfg['limite_diario']}). Encerrando.")
+        limite_hoje = limite_do_dia(cfg, contatos, enviados, agora)
+        if ultimas_24h >= limite_hoje:
+            log(f"Limite do dia atingido ({ultimas_24h}/{limite_hoje}). Encerrando.")
             break
 
         # respeita o intervalo desde o último envio (inclusive entre execuções)
