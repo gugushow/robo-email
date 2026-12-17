@@ -686,14 +686,17 @@ def diagnostico_usuario(valor):
     return "; ".join(dicas) or "formato inesperado"
 
 
-def validar_credenciais(usuario, senha):
+def validar_credenciais(usuario, senha, cfg=None):
     """Pega os erros mais comuns de cadastro dos segredos antes de tentar enviar."""
     problemas = []
     if not RE_EMAIL.fullmatch(usuario):
         problemas.append(f"EMAIL_USUARIO não parece um endereço de e-mail ({len(usuario)} caractere(s)): "
                          f"{diagnostico_usuario(usuario)}")
-    if not re.fullmatch(r"[a-zA-Z]{16}", senha):
-        problemas.append(f"EMAIL_SENHA_APP deveria ter 16 letras; tem {len(senha)} caractere(s)")
+    eh_google = "gmail" in (cfg or {}).get("smtp_servidor", "smtp.gmail.com")
+    if eh_google and not re.fullmatch(r"[a-zA-Z]{16}", senha):
+        problemas.append(f"EMAIL_SENHA_APP deveria ter 16 letras (senha de app do Google); tem {len(senha)} caractere(s)")
+    elif not eh_google and len(senha) < 4:
+        problemas.append(f"EMAIL_SENHA_APP parece vazia ou incompleta ({len(senha)} caractere(s))")
     if problemas:
         sys.exit("ERRO nos segredos do GitHub: " + "; ".join(problemas)
                  + ". Corrija em Settings → Secrets and variables → Actions (lápis ao lado do nome).")
@@ -830,11 +833,13 @@ def main():
 
     # ---------- envio real
     usuario = limpar_usuario(os.environ.get("EMAIL_USUARIO", ""))
-    senha = os.environ.get("EMAIL_SENHA_APP", "").replace(" ", "").strip()
+    senha = os.environ.get("EMAIL_SENHA_APP", "").strip()
+    if "gmail" in cfg.get("smtp_servidor", ""):
+        senha = senha.replace(" ", "")  # a senha de app do Google vem em blocos com espaço
     if not usuario or not senha:
         sys.exit("ERRO: defina EMAIL_USUARIO e EMAIL_SENHA_APP (segredos do GitHub ou variáveis de ambiente).")
 
-    validar_credenciais(usuario, senha)
+    validar_credenciais(usuario, senha, cfg)
 
     if args.resumo_agora:
         processar_caixa(usuario, senha, cfg, estado, reg, por_hash)
