@@ -4,11 +4,14 @@ name: Robô de e-mails
 # Cada execução dura até ~5h45 (limite do GitHub é 6h), então 3 execuções cobrem o dia
 # inteiro, inclusive os estados com fuso UTC-4 (MT, MS, AM, RO, RR) e UTC-5 (AC).
 # O próprio robô confere o horário local de cada estado antes de enviar.
+#
+# >>> AGENDAMENTO DESLIGADO PARA TESTES <<<
+# Para ligar, apague o "# " do início das 4 linhas abaixo (schedule + 3 cron).
 on:
-  schedule:
-    - cron: "0 10 * * 1-5"   # 07:00 Brasília
-    - cron: "50 15 * * 1-5"  # 12:50 Brasília
-    - cron: "40 21 * * 1-5"  # 18:40 Brasília (só estados UTC-4 e UTC-5 ainda abertos)
+  # schedule:
+  #   - cron: "0 10 * * 1-5"   # 07:00 Brasília
+  #   - cron: "50 15 * * 1-5"  # 12:50 Brasília
+  #   - cron: "40 21 * * 1-5"  # 18:40 Brasília (só estados UTC-4 e UTC-5 ainda abertos)
   workflow_dispatch:
     inputs:
       simular:
