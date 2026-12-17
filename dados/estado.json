@@ -1,10 +1,14 @@
 {
  "alternancia": {
-  "Sudeste": 5
+  "Centro-Oeste": 2,
+  "Nordeste": 1,
+  "Norte": 1,
+  "Sudeste": 5,
+  "Sul": 1
  },
  "imap_desde": "15-Dec-2026",
  "imap_uidvalidity": "1",
  "imap_ultimo_uid": 173,
- "ultima_regiao": "Sudeste",
- "ultimo_envio_utc": "2026-12-17T17:27:30+00:00"
+ "ultima_regiao": "Norte",
+ "ultimo_envio_utc": "2026-12-17T17:37:30+00:00"
 }
