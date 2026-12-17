@@ -615,7 +615,10 @@ RODAPE = ("\n\n--\nSe não quiser receber novos contatos, responda este e-mail c
 
 def campos_do_contato(c):
     return Padrao(empresa=c["empresa"] or "sua empresa", cidade=c["cidade"], uf=c["uf"],
-                  contato=c["contato"] or "", saudacao=f"Olá, {c['contato']}" if c["contato"] else "Olá")
+                  contato=c["contato"] or "", saudacao=f"Olá, {c['contato']}" if c["contato"] else "Olá",
+                  saudacao_equipe=(f"Olá, {c['contato']}" if c["contato"]
+                                   else f"Olá, equipe de gestão da {c['empresa']}" if c["empresa"]
+                                   else "Olá, equipe de gestão"))
 
 
 def montar_mensagem(c, cfg, usuario, followup=False, msgid_original=None):
