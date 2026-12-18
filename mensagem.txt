@@ -1,17 +1,17 @@
 {saudacao}, tudo bem?
 
-Sou Teste, da Empresa Teste. Trabalhamos com tacógrafos digitais com Wi-Fi, homologados pelo Inmetro, para transportadoras de {cidade}/{uf} e região.
+Sou Teste, da Empresa Teste. Desenvolvemos um aplicativo de controle de jornada para motoristas, pensado para transportadoras de {cidade}/{uf} e região.
 
-O equipamento registra toda a jornada do motorista (tempo ao volante, paradas e descansos) e os dados são transferidos pelo Wi-Fi, sem depender de alguém ir até cada caminhão para baixar as informações. Tudo fica disponível em relatórios prontos e no aplicativo, no celular ou no computador.
+O motorista registra a jornada pelo próprio celular (tempo ao volante, paradas e descansos), sem papeleta nem diário de bordo, e a empresa acompanha tudo em relatórios prontos. Não é preciso instalar nenhum equipamento nos caminhões.
 
 Para a {empresa}, isso significa:
-- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma confiável, em equipamento homologado, o que dá segurança em fiscalizações e em ações trabalhistas;
-- menos tempo da equipe coletando e conferindo dados de cada veículo;
-- visão clara, pelo aplicativo e pelos relatórios, de quem está excedendo tempo de direção ou deixando de cumprir os descansos.
+- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma digital e organizada, o que ajuda em fiscalizações e em ações trabalhistas;
+- menos tempo da equipe recolhendo e conferindo papeletas;
+- visão clara de quem está excedendo o tempo de direção ou deixando de cumprir os descansos.
 
-Gravamos um vídeo curto mostrando o equipamento e o aplicativo na prática: {link_video}
+Gravamos um vídeo curto mostrando o aplicativo na prática: {link_video}
 
-Posso mostrar como funciona em 15 minutos, por vídeo ou na sua empresa? Se esse assunto não for com você, me indica quem cuida da frota?
+Posso mostrar como funciona em 15 minutos, por vídeo? Se esse assunto não for com você, me indica quem cuida da frota?
 
 Atenciosamente,
 Teste

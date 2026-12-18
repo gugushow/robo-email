@@ -1,12 +1,12 @@
 {saudacao_equipe}, tudo bem?
 
-Retomando meu contato da semana passada: gostaríamos de apresentar à {empresa} nossa solução de tacógrafo digital inteligente com conectividade Wi-Fi, homologada pelo Inmetro.
+Retomando meu contato da semana passada: gostaríamos de apresentar à {empresa} nosso aplicativo de controle de jornada para motoristas.
 
-Ela registra a jornada de cada motorista (períodos ao volante, paradas e descansos) e envia os dados automaticamente para relatórios e para o aplicativo. Assim, a gestão da frota tem o histórico sempre à mão, sem precisar ir até o caminhão, e o controle de jornada exigido pela Lei 13.103/2015 fica registrado de forma confiável.
+Pelo celular, o motorista registra os períodos ao volante, as paradas e os descansos, e a gestão da frota acompanha tudo em relatórios, sem papeleta e sem instalar equipamento nos caminhões. Assim, o controle de jornada exigido pela Lei 13.103/2015 fica organizado e fácil de consultar.
 
-Para ter uma ideia rápida, este vídeo curto mostra o sistema funcionando: {link_video}
+Para ter uma ideia rápida, este vídeo curto mostra o aplicativo funcionando: {link_video}
 
-Podemos agendar uma apresentação técnica de 15 minutos com sua equipe, por vídeo ou presencialmente? Se for mais prático, basta me indicar o melhor dia e horário.
+Podemos agendar uma apresentação de 15 minutos com sua equipe, por vídeo? Se for mais prático, basta me indicar o melhor dia e horário.
 
 Atenciosamente,
 Equipe Comercial
