@@ -1,5 +1,10 @@
 {
+ "alternancia": {
+  "Sudeste": 5
+ },
  "imap_desde": "15-Dec-2026",
  "imap_uidvalidity": "1",
- "imap_ultimo_uid": 183
+ "imap_ultimo_uid": 188,
+ "ultima_regiao": "Sudeste",
+ "ultimo_envio_utc": "2026-12-18T22:13:04+00:00"
 }
