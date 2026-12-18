@@ -1,14 +1,13 @@
 {saudacao_equipe}, tudo bem?
 
-Retomando meu contato da semana passada: gostaríamos de apresentar à {empresa} nosso aplicativo de controle de jornada para motoristas.
+Retomando meu contato da semana passada sobre a Norvia.
 
-Pelo celular, o motorista registra os períodos ao volante, as paradas e os descansos, com a localização do GPS. Os dados chegam pelo Wi-Fi a um painel web, onde a gestão da frota acompanha tudo em relatórios, sem papeleta e sem instalar equipamento nos caminhões. Assim, o controle de jornada exigido pela Lei 13.103/2015 fica organizado e fácil de consultar.
+Além do diário de bordo digital com a Lei 13.103/2015 aplicada automaticamente e do rastreamento da frota, um ponto que costuma chamar a atenção das transportadoras é o Norvia Go: quando falta motorista por férias, atestado ou pico de demanda, a plataforma encontra profissionais autônomos verificados da região para cobrir o período, sem caminhão parado.
 
-Para ter uma ideia rápida, este vídeo curto mostra o aplicativo funcionando: {link_video}
-
-Podemos agendar uma apresentação de 15 minutos com sua equipe, por vídeo? Se for mais prático, basta me indicar o melhor dia e horário.
+Se fizer sentido, o cadastro da {empresa} leva poucos minutos em norviafrotas.tech. Ou, se preferir, apresento a plataforma em 15 minutos, por vídeo: qual o melhor dia e horário?
 
 Atenciosamente,
 Equipe Comercial
-Empresa Teste
+Norvia
 (00) 0000-0000
+norviafrotas.tech

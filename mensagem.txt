@@ -1,19 +1,18 @@
 {saudacao}, tudo bem?
 
-Sou Teste, da Empresa Teste. Desenvolvemos um aplicativo de controle de jornada para motoristas, pensado para transportadoras de {cidade}/{uf} e região.
+Sou Teste, da Norvia. Somos uma plataforma de gestão de frotas para transportadoras de {cidade}/{uf} e região.
 
-O motorista registra a jornada pelo próprio celular (tempo ao volante, paradas e descansos), sem papeleta nem diário de bordo. Com o GPS, cada registro fica com a localização, e os dados são sincronizados automaticamente pelo Wi-Fi. A empresa acompanha tudo em um painel web, com relatórios prontos, sem instalar nenhum equipamento nos caminhões.
+Com a Norvia, a {empresa} acompanha num lugar só:
+- Jornada dentro da lei: diário de bordo digital no celular do motorista, com as regras da Lei 13.103/2015 aplicadas automaticamente e alerta antes da infração;
+- Rastreamento: frota no mapa, excesso de velocidade por trecho e aviso de aparelho sem sinal;
+- Operação de transporte: pedidos, viagens, pedágio, frete e acerto da viagem, com previsto × realizado.
 
-Para a {empresa}, isso significa:
-- controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma digital e organizada, o que ajuda em fiscalizações e em ações trabalhistas;
-- menos tempo da equipe recolhendo e conferindo papeletas;
-- visão clara, no painel, de onde cada motorista parou e de quem está excedendo o tempo de direção ou deixando de cumprir os descansos.
+E quando faltar motorista (férias, atestado ou pico de demanda), o Norvia Go encontra um profissional autônomo verificado na região, com CNH, toxicológico e RNTRC conferidos, para o caminhão não ficar parado.
 
-Gravamos um vídeo curto mostrando o aplicativo na prática: {link_video}
-
-Posso mostrar como funciona em 15 minutos, por vídeo? Se esse assunto não for com você, me indica quem cuida da frota?
+Posso mostrar a plataforma em 15 minutos, por vídeo? Se esse assunto não for com você, me indica quem cuida da frota?
 
 Atenciosamente,
 Teste
-Empresa Teste
+Norvia
 (00) 0000-0000
+norviafrotas.tech
