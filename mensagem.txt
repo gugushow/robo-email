@@ -2,12 +2,12 @@
 
 Sou Teste, da Empresa Teste. Desenvolvemos um aplicativo de controle de jornada para motoristas, pensado para transportadoras de {cidade}/{uf} e região.
 
-O motorista registra a jornada pelo próprio celular (tempo ao volante, paradas e descansos), sem papeleta nem diário de bordo, e a empresa acompanha tudo em relatórios prontos. Não é preciso instalar nenhum equipamento nos caminhões.
+O motorista registra a jornada pelo próprio celular (tempo ao volante, paradas e descansos), sem papeleta nem diário de bordo. Com o GPS, cada registro fica com a localização, e os dados são sincronizados automaticamente pelo Wi-Fi. A empresa acompanha tudo em um painel web, com relatórios prontos, sem instalar nenhum equipamento nos caminhões.
 
 Para a {empresa}, isso significa:
 - controle de jornada exigido pela Lei 13.103/2015 (Lei do Motorista) registrado de forma digital e organizada, o que ajuda em fiscalizações e em ações trabalhistas;
 - menos tempo da equipe recolhendo e conferindo papeletas;
-- visão clara de quem está excedendo o tempo de direção ou deixando de cumprir os descansos.
+- visão clara, no painel, de onde cada motorista parou e de quem está excedendo o tempo de direção ou deixando de cumprir os descansos.
 
 Gravamos um vídeo curto mostrando o aplicativo na prática: {link_video}
 

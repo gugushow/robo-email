@@ -2,7 +2,7 @@
 
 Retomando meu contato da semana passada: gostaríamos de apresentar à {empresa} nosso aplicativo de controle de jornada para motoristas.
 
-Pelo celular, o motorista registra os períodos ao volante, as paradas e os descansos, e a gestão da frota acompanha tudo em relatórios, sem papeleta e sem instalar equipamento nos caminhões. Assim, o controle de jornada exigido pela Lei 13.103/2015 fica organizado e fácil de consultar.
+Pelo celular, o motorista registra os períodos ao volante, as paradas e os descansos, com a localização do GPS. Os dados chegam pelo Wi-Fi a um painel web, onde a gestão da frota acompanha tudo em relatórios, sem papeleta e sem instalar equipamento nos caminhões. Assim, o controle de jornada exigido pela Lei 13.103/2015 fica organizado e fácil de consultar.
 
 Para ter uma ideia rápida, este vídeo curto mostra o aplicativo funcionando: {link_video}
 
